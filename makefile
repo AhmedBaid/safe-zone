@@ -1,5 +1,5 @@
 
-.PHONY: up password clean-c down up-app down-app ngrok test test-frontend test-backend
+.PHONY: up password clean-c down up-app down-app ngrok test test-frontend test-backend sonarqube
 
 # Build and start Jenkins
 up:
@@ -46,3 +46,6 @@ test-backend:
 
 test-frontend:
 	cd frontend && npm ci && npm run test -- --watch=false
+
+sonarqube:
+	cd sonarqube && docker compose up -d --build
