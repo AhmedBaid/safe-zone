@@ -217,14 +217,14 @@ pipeline {
             }
         }
         // 5. SonarQube
-
         stage('SonarQube') {
             steps {
                 script {
-                    def services = env.BACKEND_SERVICES.tokenize()
+                    def backendServices = env.BACKEND_SERVICES.tokenize()
 
-                    for (service in services) {
-                        echo "Analyzing ${service}"
+                    // 1. Scan all backend services
+                    for (service in backendServices) {
+                        echo "Analyzing backend service: ${service}"
 
                         dir("backend/${service}") {
                             withSonarQubeEnv('sonarqube') {
@@ -233,49 +233,47 @@ pipeline {
 
                                 if (service in ['api-gateway', 'user-service']) {
                                     sh """
-                                        chmod +x mvnw
-                                        ./mvnw sonar:sonar \
-                                            -Dsonar.projectKey=buy01-${service} \
-                                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
-                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
-                                    """
-                                } else {
+                                chmod +x mvnw
+                                ./mvnw sonar:sonar \
+                                    -Dsonar.projectKey=buy01-${service} \
+                                    -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
+                            """
+                        } else {
                                     sh """
-                                        chmod +x gradlew
-                                        ./gradlew --no-daemon clean test jacocoTestReport sonar \
-                                            -Dsonar.projectKey=buy01-${service} \
-                                            -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
-                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
-                                    """
+                                chmod +x gradlew
+                                ./gradlew --no-daemon clean test jacocoTestReport sonar \
+                                    -Dsonar.projectKey=buy01-${service} \
+                                    -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
+                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
+                            """
                                 }
                             }
                         }
-
-                        timeout(time: 10, unit: 'MINUTES') {
-                            def qg = waitForQualityGate(abortPipeline: true)
-                            echo "${service} Quality Gate: ${qg.status}"
-                        }
                     }
 
+                    // 2. Scan frontend service
                     echo 'Analyzing frontend service'
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
                             sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
                             sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
                             sh '''
-                                sonar-scanner \
-                                    -Dsonar.projectKey=buy01-frontend \
-                                    -Dsonar.sources=src \
-                                    -Dsonar.tests=src \
-                                    -Dsonar.test.inclusions=**/*.spec.ts \
-                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-                            '''
+                        sonar-scanner \
+                            -Dsonar.projectKey=buy01-frontend \
+                            -Dsonar.sources=src \
+                            -Dsonar.tests=src \
+                            -Dsonar.test.inclusions=**/*.spec.ts \
+                            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                    '''
                         }
                     }
 
-                    timeout(time: 10, unit: 'MINUTES') {
+                    // 3. Evaluate Quality Gates for all projects after all scans complete
+                    echo 'Evaluating Quality Gates...'
+                    timeout(time: 15, unit: 'MINUTES') {
                         def qg = waitForQualityGate(abortPipeline: true)
-                        echo "frontend Quality Gate: ${qg.status}"
+                        echo "Quality Gate status: ${qg.status}"
                     }
                 }
             }
