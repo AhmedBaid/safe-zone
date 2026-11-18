@@ -216,8 +216,69 @@ pipeline {
                 '''
             }
         }
+        // 5. Sonarqube
 
-        // 5. Deploy and wait until containers are healthy
+        stage('SonarQube') {
+            steps {
+                script {
+                    def services = env.BACKEND_SERVICES.tokenize()
+
+                    for (service in services) {
+                        echo "Analyzing ${service}"
+
+                        dir("backend/${service}") {
+                            withSonarQubeEnv('sonarqube') {
+                                if (service in [
+                            'api-gateway',
+                            'user-service'
+                        ]) {
+                                    sh """
+                                chmod +x mvnw
+
+                                ./mvnw sonar:sonar \
+                                    -Dsonar.projectKey=buy01-${service} \
+                                    -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
+                            """
+                        } else {
+                                    sh """
+                                chmod +x gradlew
+
+                                ./gradlew sonar \
+                                    -Dsonar.projectKey=buy01-${service} \
+                                    -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
+                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
+                            """
+                                }
+                            }
+                        }
+
+                        echo 'Analysis the frontend service'
+                        dir('frontend') {
+                            withSonarQubeEnv('sonarqube') {
+                                sh '''
+                                    sonar-scanner \
+                                        -Dsonar.projectKey=buy01-frontend \
+                                        -Dsonar.sources=src \
+                                        -Dsonar.tests=src \
+                                        -Dsonar.test.inclusions=**/*.spec.ts \
+                                        -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                                '''
+                            }
+                        }
+
+                        timeout(time: 10, unit: 'MINUTES') {
+                            def qg = waitForQualityGate(
+                                abortPipeline: true
+                            )
+                            echo "${service} Quality Gate: ${qg.status}"
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. Deploy and wait until containers are healthy
         stage('Deploy & Health Check') {
             steps {
                 script {
