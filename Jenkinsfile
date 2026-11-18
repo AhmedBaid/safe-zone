@@ -269,11 +269,12 @@ pipeline {
                     }
 
                     // 3. Evaluate Quality Gates safely using polling
-                    echo 'Evaluating Quality Gates...'
-                    timeout(time: 15, unit: 'MINUTES') {
-                        def qg = waitForQualityGate(abortPipeline: true, poll: true)
-                        echo "Quality Gate status: ${qg.status}"
-                    }
+                    timeout(
+                            time: 5,
+                            unit: 'MINUTES'
+                        ) {
+                            waitForQualityGate abortPipeline: true
+                        }
                 }
             }
         }
