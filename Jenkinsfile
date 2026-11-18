@@ -230,7 +230,7 @@ pipeline {
                             withSonarQubeEnv('sonarqube') {
                                 sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
                                 sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
-
+                                echo "Running SonarQube analysis for ${service}..."
                                 if (service in ['api-gateway', 'user-service']) {
                                     sh """
                                 chmod +x mvnw
