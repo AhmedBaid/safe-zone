@@ -169,8 +169,7 @@ pipeline {
                 '''
             }
         }
-
-        // 4. Test every backend service and the frontend
+        // 4. Run tests and generate coverage reports for backend and frontend
         stage('Tests') {
             steps {
                 sh '''#!/bin/sh
@@ -178,41 +177,28 @@ pipeline {
 
                     for service in $BACKEND_SERVICES; do
                         service_dir="backend/$service"
-
                         echo "Testing $service"
-
-                        if [ ! -d "$service_dir" ]; then
+                        [ -d "$service_dir" ] || {
                             echo "Service directory not found: $service_dir"
                             exit 1
-                        fi
-
-                        cd "$service_dir"
-
+                        }
+                        cd "$WORKSPACE/$service_dir"
                         case "$service" in
                             api-gateway|api_gateway|user-service)
-                                echo "Using Maven..."
                                 chmod +x mvnw
                                 ./mvnw -B clean verify
                                 ;;
-
                             *)
-                                echo "Using Gradle..."
                                 chmod +x gradlew
-                                ./gradlew --no-daemon test
+                                ./gradlew --no-daemon clean test jacocoTestReport
                                 ;;
                         esac
-
-                        cd "$WORKSPACE"
                     done
-
                     echo "Testing frontend..."
-
                     cd "$WORKSPACE/frontend"
-
                     npm ci
-                    npm run test -- --watch=false
-
-                    echo "All tests passed successfully!"
+                    npm run test -- --watch=false --code-coverage
+                    echo "All tests and coverage reports generated!"
                 '''
             }
         }
@@ -240,13 +226,20 @@ pipeline {
                                 } else {
                                     sh """
                                         chmod +x gradlew
-                                        ./gradlew --no-daemon clean test jacocoTestReport sonarqube \
+                                        ./gradlew --no-daemon sonar \
                                             -Dsonar.projectKey=buy01-${service} \
                                             -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
                                             -Dsonar.token=\$SONAR_AUTH_TOKEN
                                     """
                                 }
                             }
+                        }
+                        echo "Waiting for Quality Gate: ${service}"
+                        timeout(
+                            time: 5,
+                            unit: 'MINUTES'
+                        ) {
+                            waitForQualityGate abortPipeline: true
                         }
                     }
 
@@ -262,19 +255,20 @@ pipeline {
                                     -Dsonar.sources=src \
                                     -Dsonar.tests=src \
                                     -Dsonar.test.inclusions=**/*.spec.ts \
-                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
+                                    -Dsonar.javascript.lcov.reportPaths=coverage/front-end/lcov.info \
                                     -Dsonar.token=\$SONAR_AUTH_TOKEN
                             """
                         }
                     }
 
-                    // 3. Evaluate Quality Gates safely using polling
+                    // 3. Evaluate Quality Gates
+                    echo 'Waiting for Quality Gate: frontend'
                     timeout(
                             time: 5,
                             unit: 'MINUTES'
                         ) {
                             waitForQualityGate abortPipeline: true
-                        }
+                    }
                 }
             }
         }
