@@ -228,15 +228,18 @@ pipeline {
 
                         dir("backend/${service}") {
                             withSonarQubeEnv('sonarqube') {
+                                sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
+                                sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
                                 if (service in ['api-gateway', 'user-service']) {
                                     sh """
+                                        echo "Running SonarQube analysis for ${service}..."
                                         chmod +x mvnw
-                                        ./mvnw sonar:sonar \
+                                        ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                                             -Dsonar.projectKey=buy01-${service} \
                                             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
                                             -Dsonar.token=\$SONAR_AUTH_TOKEN
                                     """
-                        } else {
+                                } else {
                                     sh """
                                         chmod +x gradlew
                                         ./gradlew --no-daemon clean test jacocoTestReport sonar \
@@ -249,18 +252,25 @@ pipeline {
                         }
                     }
 
-                    // 2. Scan frontend service
+                    // 2. Scan frontend service using resolved tool path
                     echo 'Analyzing frontend service'
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
-                            sh '''
-                                sonar-scanner \
+                            sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
+                            sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
+
+                            // Dynamically resolve the global SonarScanner tool path configured in Jenkins
+                            def scannerHome = tool 'SonarScanner'
+
+                            sh """
+                                ${scannerHome}/bin/sonar-scanner \
                                     -Dsonar.projectKey=buy01-frontend \
                                     -Dsonar.sources=src \
                                     -Dsonar.tests=src \
                                     -Dsonar.test.inclusions=**/*.spec.ts \
-                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-                            '''
+                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
+                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
+                            """
                         }
                     }
 
