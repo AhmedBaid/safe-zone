@@ -255,7 +255,7 @@ pipeline {
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
                             def scannerHome = tool 'SonarScanner'
-                            
+
                             sh """
                                 ${scannerHome}/bin/sonar-scanner \
                                     -Dsonar.projectKey=buy01-frontend \
@@ -268,10 +268,10 @@ pipeline {
                         }
                     }
 
-                    // 3. Evaluate Quality Gates for all projects after all scans complete
+                    // 3. Evaluate Quality Gates safely using polling
                     echo 'Evaluating Quality Gates...'
                     timeout(time: 15, unit: 'MINUTES') {
-                        def qg = waitForQualityGate(abortPipeline: true)
+                        def qg = waitForQualityGate(abortPipeline: true, poll: true)
                         echo "Quality Gate status: ${qg.status}"
                     }
                 }
