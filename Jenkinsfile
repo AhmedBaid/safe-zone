@@ -227,27 +227,23 @@ pipeline {
                         echo "Analyzing backend service: ${service}"
 
                         dir("backend/${service}") {
-                            echo "Current directory: ${pwd()}"
                             withSonarQubeEnv('sonarqube') {
-                                sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
-                                sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
-                                echo "Running SonarQube analysis for ${service}..."
                                 if (service in ['api-gateway', 'user-service']) {
                                     sh """
-                                chmod +x mvnw
-                                ./mvnw sonar:sonar \
-                                    -Dsonar.projectKey=buy01-${service} \
-                                    -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
-                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
-                            """
+                                        chmod +x mvnw
+                                        ./mvnw sonar:sonar \
+                                            -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
+                                    """
                         } else {
                                     sh """
-                                chmod +x gradlew
-                                ./gradlew --no-daemon clean test jacocoTestReport sonar \
-                                    -Dsonar.projectKey=buy01-${service} \
-                                    -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
-                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
-                            """
+                                        chmod +x gradlew
+                                        ./gradlew --no-daemon clean test jacocoTestReport sonar \
+                                            -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
+                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
+                                    """
                                 }
                             }
                         }
@@ -257,16 +253,14 @@ pipeline {
                     echo 'Analyzing frontend service'
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
-                            sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
-                            sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
                             sh '''
-                        sonar-scanner \
-                            -Dsonar.projectKey=buy01-frontend \
-                            -Dsonar.sources=src \
-                            -Dsonar.tests=src \
-                            -Dsonar.test.inclusions=**/*.spec.ts \
-                            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-                    '''
+                                sonar-scanner \
+                                    -Dsonar.projectKey=buy01-frontend \
+                                    -Dsonar.sources=src \
+                                    -Dsonar.tests=src \
+                                    -Dsonar.test.inclusions=**/*.spec.ts \
+                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                            '''
                         }
                     }
 
