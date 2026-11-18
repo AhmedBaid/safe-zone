@@ -227,6 +227,7 @@ pipeline {
                         echo "Analyzing backend service: ${service}"
 
                         dir("backend/${service}") {
+                            echo "Current directory: ${pwd()}"
                             withSonarQubeEnv('sonarqube') {
                                 sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
                                 sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
