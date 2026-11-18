@@ -216,7 +216,7 @@ pipeline {
                 '''
             }
         }
-        // 5. Sonarqube
+        // 5. SonarQube
 
         stage('SonarQube') {
             steps {
@@ -228,51 +228,54 @@ pipeline {
 
                         dir("backend/${service}") {
                             withSonarQubeEnv('sonarqube') {
-                                if (service in [
-                            'api-gateway',
-                            'user-service'
-                        ]) {
-                                    sh """
-                                chmod +x mvnw
+                                sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
+                                sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
 
-                                ./mvnw sonar:sonar \
-                                    -Dsonar.projectKey=buy01-${service} \
-                                    -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
-                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
-                            """
-                        } else {
+                                if (service in ['api-gateway', 'user-service']) {
                                     sh """
-                                chmod +x gradlew
-
-                                ./gradlew sonar \
-                                    -Dsonar.projectKey=buy01-${service} \
-                                    -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
-                                    -Dsonar.token=\$SONAR_AUTH_TOKEN
-                            """
+                                        chmod +x mvnw
+                                        ./mvnw sonar:sonar \
+                                            -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
+                                    """
+                                } else {
+                                    sh """
+                                        chmod +x gradlew
+                                        ./gradlew --no-daemon clean test jacocoTestReport sonar \
+                                            -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
+                                            -Dsonar.token=\$SONAR_AUTH_TOKEN
+                                    """
                                 }
                             }
                         }
 
-                        echo 'Analysis the frontend service'
-                        dir('frontend') {
-                            withSonarQubeEnv('sonarqube') {
-                                sh '''
-                                    sonar-scanner \
-                                        -Dsonar.projectKey=buy01-frontend \
-                                        -Dsonar.sources=src \
-                                        -Dsonar.tests=src \
-                                        -Dsonar.test.inclusions=**/*.spec.ts \
-                                        -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-                                '''
-                            }
-                        }
-
                         timeout(time: 10, unit: 'MINUTES') {
-                            def qg = waitForQualityGate(
-                                abortPipeline: true
-                            )
+                            def qg = waitForQualityGate(abortPipeline: true)
                             echo "${service} Quality Gate: ${qg.status}"
                         }
+                    }
+
+                    echo 'Analyzing frontend service'
+                    dir('frontend') {
+                        withSonarQubeEnv('sonarqube') {
+                            sh 'test -n "$SONAR_HOST_URL" || { echo "SonarQube host is not configured"; exit 1; }'
+                            sh 'test -n "$SONAR_AUTH_TOKEN" || { echo "SonarQube authentication token is missing"; exit 1; }'
+                            sh '''
+                                sonar-scanner \
+                                    -Dsonar.projectKey=buy01-frontend \
+                                    -Dsonar.sources=src \
+                                    -Dsonar.tests=src \
+                                    -Dsonar.test.inclusions=**/*.spec.ts \
+                                    -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+                            '''
+                        }
+                    }
+
+                    timeout(time: 10, unit: 'MINUTES') {
+                        def qg = waitForQualityGate(abortPipeline: true)
+                        echo "frontend Quality Gate: ${qg.status}"
                     }
                 }
             }
