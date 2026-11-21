@@ -94,9 +94,45 @@ class S3StorageServiceTest {
     }
 
     @Test
+    void loadWrapsOtherSdkFailures() {
+        doThrow(SdkException.builder().message("S3 unavailable").build())
+                .when(s3).getObject(any(Consumer.class));
+
+        assertThatThrownBy(() -> storage.load("image.jpg"))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("Failed to read object image.jpg");
+    }
+
+    @Test
     void deleteRemovesObject() {
         storage.delete("image.jpg");
 
         verify(s3).deleteObject(any(Consumer.class));
+    }
+
+    @Test
+    void deleteWrapsClientFailures() {
+        doThrow(new RuntimeException("delete failed"))
+                .when(s3).deleteObject(any(Consumer.class));
+
+        assertThatThrownBy(() -> storage.delete("image.jpg"))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("Failed to delete object image.jpg");
+    }
+
+    @Test
+    void ensureBucketStopsRetryingWhenThreadIsInterrupted() {
+        doThrow(SdkException.builder().message("not ready").build())
+                .when(s3).headBucket(any(Consumer.class));
+        Thread.currentThread().interrupt();
+
+        try {
+            assertThatThrownBy(storage::ensureBucket)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("media-bucket");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
     }
 }

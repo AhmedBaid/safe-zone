@@ -152,6 +152,18 @@ class ProductServiceTest {
     }
 
     @Test
+    void delete_hidesProductsOwnedByAnotherSeller() {
+        var product = product("product-1", "seller-1");
+        when(repository.findById("product-1")).thenReturn(Optional.of(product));
+
+        assertThrows(ProductNotFoundException.class,
+                () -> service.delete("product-1", "seller-2"));
+
+        verify(repository, never()).delete(any(Product.class));
+        verify(mediaClient, never()).deleteImagesOf(any(), any());
+    }
+
+    @Test
     void ownerOf_returnsProductOwner() {
         when(repository.findById("product-1")).thenReturn(Optional.of(product("product-1", "seller-1")));
 

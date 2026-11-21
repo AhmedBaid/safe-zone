@@ -42,6 +42,14 @@ class ProductClientTest {
     }
 
     @Test
+    void rejectsMissingOwnerResponse() {
+        when(api.owner("product-1")).thenReturn(null);
+
+        assertThatThrownBy(() -> client.assertOwnedBy("product-1", "seller-1"))
+                .isInstanceOf(ProductNotFoundException.class);
+    }
+
+    @Test
     void mapsMissingProduct() {
         FeignException.NotFound notFound = mock(FeignException.NotFound.class);
         when(api.owner("missing")).thenThrow(notFound);

@@ -49,4 +49,20 @@ class HeaderAuthFilterTest {
         filter.doFilter(invalidRole, new MockHttpServletResponse(), new MockFilterChain());
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
+
+    @Test
+    void ignoresBlankUserAndMissingRoleHeaders() throws Exception {
+        HeaderAuthFilter filter = new HeaderAuthFilter("X-User-Id", "X-User-Role");
+        MockHttpServletRequest blankUser = new MockHttpServletRequest();
+        blankUser.addHeader("X-User-Id", "   ");
+        blankUser.addHeader("X-User-Role", "SELLER");
+
+        filter.doFilter(blankUser, new MockHttpServletResponse(), new MockFilterChain());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+
+        MockHttpServletRequest missingRole = new MockHttpServletRequest();
+        missingRole.addHeader("X-User-Id", "seller-1");
+        filter.doFilter(missingRole, new MockHttpServletResponse(), new MockFilterChain());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
 }

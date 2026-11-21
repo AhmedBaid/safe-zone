@@ -18,6 +18,7 @@ describe('HeaderComponent', () => {
   let productService: any;
   let toast: { show: ReturnType<typeof vi.fn> };
   let theme: { toggleTheme: ReturnType<typeof vi.fn> };
+  let validator: { validateRealMimeType: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     userService = {
@@ -34,6 +35,7 @@ describe('HeaderComponent', () => {
     };
     toast = { show: vi.fn() };
     theme = { currentTheme: signal<'light' | 'dark'>('light'), toggleTheme: vi.fn() } as any;
+    validator = { validateRealMimeType: vi.fn().mockResolvedValue('image/jpeg') };
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
@@ -42,7 +44,7 @@ describe('HeaderComponent', () => {
         { provide: ProductService, useValue: productService },
         { provide: ToastService, useValue: toast },
         { provide: ThemeService, useValue: theme },
-        { provide: Filevalidator, useValue: { validateRealMimeType: vi.fn().mockResolvedValue('image/jpeg') } },
+        { provide: Filevalidator, useValue: validator },
       ],
     }).compileComponents();
 
@@ -81,6 +83,10 @@ describe('HeaderComponent', () => {
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'url', 'get').mockReturnValue('/profile');
     expect(component.isActive('/profile')).toBe(true);
+    expect(component.isActive('/')).toBe(false);
+
+    userService.currentUser.set(null);
+    expect(component.getAvatarUrl()).toBe('images/AvatarMaker.png');
   });
 
   it('logs out the current user', () => {
@@ -99,6 +105,39 @@ describe('HeaderComponent', () => {
     expect(toast.show).toHaveBeenCalled();
   });
 
+  it('ignores empty selections and accepts valid image previews', async () => {
+    await component.onFileSelected({ target: { files: [] } });
+    expect(validator.validateRealMimeType).not.toHaveBeenCalled();
+
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:image');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const file = new File(['image'], 'image.jpg', { type: 'image/jpeg' });
+    await component.onFileSelected({ target: { files: [file] } });
+
+    expect(component.selectedFiles).toEqual([file]);
+    expect(component.previews()).toEqual([{ url: 'blob:image', name: 'image.jpg' }]);
+    component.removeFile(0);
+    expect(component.selectedFiles).toEqual([]);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:image');
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+  });
+
+  it('rejects oversized, invalid, and unreadable files', async () => {
+    const oversized = new File([new Uint8Array(component.MAX_FILE_SIZE + 1)], 'large.jpg');
+    await component.onFileSelected({ target: { files: [oversized] } });
+
+    const regular = new File(['image'], 'image.jpg');
+    validator.validateRealMimeType.mockResolvedValueOnce('text/plain');
+    await component.onFileSelected({ target: { files: [regular] } });
+
+    validator.validateRealMimeType.mockRejectedValueOnce(new Error('read failed'));
+    await component.onFileSelected({ target: { files: [regular] } });
+
+    expect(toast.show).toHaveBeenCalledTimes(3);
+    expect(component.selectedFiles).toEqual([]);
+  });
+
   it('creates a product and updates local lists', () => {
     component.createProductForm.setValue({
       name: 'Phone', description: 'A phone', price: 500, quantity: 2,
@@ -107,6 +146,68 @@ describe('HeaderComponent', () => {
     component.onSubmit();
 
     expect(productService.createProduct).toHaveBeenCalled();
+    expect(productService.products()[0].id).toBe('p-1');
+    expect(productService.allProducts()[0].id).toBe('p-1');
+    expect(toast.show).toHaveBeenCalledWith('Product Created successfully', 'success', 3500);
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  it('uploads selected images after creating a product', () => {
+    const file = new File(['image'], 'image.jpg');
+    component.selectedFiles = [file];
+    productService.uploadImages.mockReturnValue(of([{ url: '/media/images/m-1' }]));
+    component.createProductForm.setValue({
+      name: 'Phone', description: '', price: 500, quantity: 2,
+    });
+
+    component.onSubmit();
+
+    expect(productService.uploadImages).toHaveBeenCalledWith([file], 'p-1');
+    expect(productService.products()[0].imageUrls).toEqual(['/media/images/m-1']);
+  });
+
+  it('rolls back a product when image upload fails', () => {
+    component.selectedFiles = [new File(['image'], 'image.jpg')];
+    productService.uploadImages.mockReturnValue(throwError(() => new Error('upload failed')));
+    component.createProductForm.setValue({
+      name: 'Phone', description: 'Phone', price: 500, quantity: 2,
+    });
+
+    component.onSubmit();
+
+    expect(productService.deleteProduct).toHaveBeenCalledWith('p-1');
+    expect(toast.show).toHaveBeenCalledWith(
+      'Image upload failed. Product creation rolled back.', 'error', 3500,
+    );
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  it('still reports image failure when rollback also fails', () => {
+    component.selectedFiles = [new File(['image'], 'image.jpg')];
+    productService.uploadImages.mockReturnValue(throwError(() => new Error('upload failed')));
+    productService.deleteProduct.mockReturnValue(throwError(() => new Error('delete failed')));
+    component.createProductForm.setValue({
+      name: 'Phone', description: null, price: 500, quantity: 2,
+    });
+
+    component.onSubmit();
+
+    expect(toast.show).toHaveBeenCalledWith(
+      'Image upload failed. Product creation rolled back.', 'error', 3500,
+    );
+  });
+
+  it('reports product creation errors and ignores duplicate submissions', () => {
+    component.createProductForm.setValue({
+      name: 'Phone', description: null, price: 500, quantity: 2,
+    });
+    productService.createProduct.mockReturnValue(throwError(() => new Error('create failed')));
+    component.onSubmit();
+    expect(toast.show).toHaveBeenCalledWith('create failed', 'error', 3500);
+
+    component.isSubmitting = true;
+    component.onSubmit();
+    expect(productService.createProduct).toHaveBeenCalledTimes(1);
   });
 
   it('shows no error for invalid product form', () => {
