@@ -116,7 +116,7 @@ class AuthServiceTest {
                                 .thenReturn(true);
 
                 assertThrows(
-                                DuplicateResourceException.class,
+                                BadCredentialsException.class,
                                 () -> authService.registerService(request));
 
                 verify(userRepository).existsByEmail("ahmed@example.com");
