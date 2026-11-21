@@ -1,23 +1,84 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Register } from './register';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { AuthService } from '../service/auth-service';
+import { UserService } from '../../../core/services/user-service/user.service';
+import { ToastService } from '../../../core/services/toast-service/toast.service';
 
 describe('Register', () => {
   let component: Register;
   let fixture: ComponentFixture<Register>;
+  let authService: { registerRequest: ReturnType<typeof vi.fn> };
+  let userService: { SetCurrentUser: ReturnType<typeof vi.fn>; setlocalStorage: ReturnType<typeof vi.fn> };
+  let router: Router;
+  let toast: { show: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    authService = { registerRequest: vi.fn() };
+    userService = { SetCurrentUser: vi.fn(), setlocalStorage: vi.fn() };
+    toast = { show: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [Register],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+        { provide: UserService, useValue: userService },
+        { provide: ToastService, useValue: toast },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Register);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('toggles password and selects role', () => {
+    component.togglePassword();
+    component.selectRole('CLIENT');
+
+    expect(component.showPassword()).toBe(true);
+    expect(component.selectedRole()).toBe('CLIENT');
+    expect(component.registerForm.get('role')?.value).toBe('CLIENT');
+  });
+
+  it('does not submit invalid registration', () => {
+    component.onSubmit();
+
+    expect(authService.registerRequest).not.toHaveBeenCalled();
+  });
+
+  it('registers and stores the returned user', () => {
+    authService.registerRequest.mockReturnValue(of({ token: 'token-2' }));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+
+    expect(userService.SetCurrentUser).toHaveBeenCalledWith({ token: 'token-2' });
+    expect(userService.setlocalStorage).toHaveBeenCalledWith('token', 'token-2');
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('shows duplicate-email backend error', () => {
+    authService.registerRequest.mockReturnValue(throwError(() => ({
+      status: 409,
+      error: { detail: 'Email already exists' },
+    })));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+
+    expect(component.backendError()).toBe('Email already exists');
   });
 });
