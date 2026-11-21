@@ -40,6 +40,15 @@ class JwtFilterTest {
     }
 
     @Test
+    void forwardsShortAuthorizationHeadersAsUnprotectedRequests() {
+        ServerWebExchange exchange = exchangeWithAuthorization("Bearer ");
+
+        filter.filter(exchange, chain).block();
+
+        assertSame(exchange, chain.forwardedExchange);
+    }
+
+    @Test
     void rejectsNonBearerAuthorizationHeaders() {
         ServerWebExchange exchange = exchangeWithAuthorization("Basic credentials");
 

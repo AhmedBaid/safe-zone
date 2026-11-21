@@ -15,6 +15,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.security.SignatureException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 
@@ -46,6 +48,25 @@ class JwtServiceTest {
         String token = tokenExpiringAt(Instant.now().minusSeconds(60));
 
         assertThrows(ExpiredJwtException.class, () -> jwtService.isTokenExpired(token));
+    }
+
+    @Test
+    void rejectsMalformedTokens() {
+        assertThrows(MalformedJwtException.class, () -> jwtService.extractId("not-a-jwt"));
+    }
+
+    @Test
+    void rejectsTokensSignedWithAnotherKey() {
+        SecretKey differentKey = Keys.hmacShaKeyFor(
+                Decoders.BASE64.decode("YW5vdGhlci1zZWN1cmUtdGVzdC1rZXktZm9yLWp3dC1zaWduaW5n"));
+        String token = Jwts.builder()
+                .subject("user-123")
+                .claim("role", "SELLER")
+                .expiration(Date.from(Instant.now().plusSeconds(300)))
+                .signWith(differentKey)
+                .compact();
+
+        assertThrows(SignatureException.class, () -> jwtService.extractRole(token));
     }
 
     private String tokenExpiringAt(Instant expiry) {
