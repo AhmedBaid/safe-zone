@@ -17,7 +17,6 @@ def rollbackToLastHealthyRelease() {
     // 2. Checkout the last good commit to restore code and configuration state
     echo 'Checking out the last successful git commit...'
     sh '''
-        set -eu
         git checkout last-successful-release
     '''
 
@@ -30,7 +29,7 @@ def rollbackToLastHealthyRelease() {
                 variable: 'ENV_FILE'
             )
         ]) {
-            sh '''#!/bin/sh
+            sh '''
                 cp "$ENV_FILE" .env
                 echo ".env file restored successfully for rollback."
             '''
@@ -64,7 +63,8 @@ def rollbackToLastHealthyRelease() {
 
     def rollbackStatus = sh(
         returnStatus: true,
-        script: '''#!/bin/sh
+        script: '''
+            
             test -f .env
             IMAGE_TAG=last-successful
             docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
@@ -117,7 +117,6 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
-
                 sh '''
                     echo "Current commit:"
                     git log -1 --oneline
@@ -134,7 +133,7 @@ pipeline {
                         variable: 'ENV_FILE'
                     )
                 ]) {
-                    sh '''#!/bin/sh
+                    sh '''
                         cp "$ENV_FILE" .env
                         echo ".env file prepared successfully."
                     '''
@@ -145,18 +144,14 @@ pipeline {
         // 3. Build every backend service and the frontend
         stage('Build') {
             steps {
-                sh '''#!/bin/sh
+                sh '''
                     echo "Building backend services ...."
-
                     for service in $BACKEND_SERVICES; do
                         echo "Building $service"
-
                         IMAGE_TAG=ci-${BUILD_NUMBER} \
                             docker compose build "$service"
                     done
-
                     echo "Building frontend..."
-
                     IMAGE_TAG=ci-${BUILD_NUMBER} \
                         docker compose build "$FRONTEND_SERVICE"
                 '''
@@ -165,7 +160,7 @@ pipeline {
         // 4. Run tests and generate coverage reports for backend and frontend
         stage('Tests') {
             steps {
-                sh '''#!/bin/sh
+                sh '''
                     for service in $BACKEND_SERVICES; do
                         service_dir="backend/$service"
                         echo "Testing $service"
@@ -195,7 +190,6 @@ pipeline {
             steps {
                 script {
                     def backendServices = env.BACKEND_SERVICES.tokenize()
-
                     // 1. Scan all backend services
                     for (service in backendServices) {
                         echo "Analyzing backend service: ${service}"
@@ -237,7 +231,6 @@ pipeline {
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
                             def scannerHome = tool 'SonarScanner'
-
                             sh """
                                 ${scannerHome}/bin/sonar-scanner \
                                     -Dsonar.projectKey=buy01-frontend \
@@ -271,7 +264,7 @@ pipeline {
                     deploymentStarted = true
                     echo "Deployment flag set to: ${deploymentStarted}"
                 }
-                sh '''#!/bin/sh
+                sh '''
                     test -f .env
                     echo "Deploying release ci-${BUILD_NUMBER}..."
                     IMAGE_TAG=ci-${BUILD_NUMBER}
@@ -316,7 +309,6 @@ pipeline {
         failure {
             script {
                 echo "DEBUG: Pipeline failed. deploymentStarted = ${deploymentStarted}"
-
                 if (deploymentStarted) {
                     echo 'Deployment had started. Triggering rollback (code + images)...'
                     rollbackToLastHealthyRelease()
