@@ -44,6 +44,30 @@ class FeignSupportConfigTest {
         assertThat(config.multipartFormEncoder()).isNotNull();
     }
 
+    @Test
+    void skipsEachMissingIdentityHeader() {
+        FeignSupportConfig config = configuredConfig();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-User-Role", "SELLER");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        RequestTemplate template = new RequestTemplate();
+
+        config.requestTokenInterceptor().apply(template);
+
+        assertThat(template.headers().get("X-User-Id")).isNull();
+        assertThat(template.headers().get("X-User-Role")).containsExactly("SELLER");
+
+        request = new MockHttpServletRequest();
+        request.addHeader("X-User-Id", "seller-1");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        template = new RequestTemplate();
+
+        config.requestTokenInterceptor().apply(template);
+
+        assertThat(template.headers().get("X-User-Id")).containsExactly("seller-1");
+        assertThat(template.headers().get("X-User-Role")).isNull();
+    }
+
     private FeignSupportConfig configuredConfig() {
         FeignSupportConfig config = new FeignSupportConfig();
         ReflectionTestUtils.setField(config, "AUTH_USER_ID_HEADER", "X-User-Id");

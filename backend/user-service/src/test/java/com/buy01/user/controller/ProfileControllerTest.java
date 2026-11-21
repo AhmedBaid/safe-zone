@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.security.Principal;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,6 +31,10 @@ import com.buy01.user.model.Role;
 import com.buy01.user.model.User;
 import com.buy01.user.repository.UserRepository;
 import com.buy01.user.services.ProfileService;
+
+import feign.FeignException;
+import feign.Request;
+import feign.Response;
 
 @ExtendWith(MockitoExtension.class)
 class ProfileControllerTest {
@@ -92,5 +98,49 @@ class ProfileControllerTest {
         assertEquals(Map.of("error", "Invalid response from media service"), result.getBody());
         verify(userRepository, never()).findById(org.mockito.ArgumentMatchers.anyString());
         verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any(User.class));
+    }
+
+    @Test
+    void updateAvatar_returnsServerErrorWhenMediaServiceReturnsNull() {
+        MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[] { 1, 2 });
+        when(mediaService.upload(anyList(), isNull())).thenReturn(null);
+
+        var result = profileController.updateAvatar(file, authentication);
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, result.getStatusCode());
+        assertEquals(Map.of("error", "Invalid response from media service"), result.getBody());
+        verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any(User.class));
+    }
+
+    @Test
+    void updateAvatarPreservesFeignStatusAndUsesBadRequestForUnknownStatus() {
+        MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[] { 1, 2 });
+        FeignException unavailable = feignException(503, "Unavailable", "media unavailable");
+        doThrow(unavailable).when(mediaService).upload(anyList(), isNull());
+
+        var unavailableResult = profileController.updateAvatar(file, authentication);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, unavailableResult.getStatusCode());
+        assertEquals("media unavailable", unavailableResult.getBody());
+
+        FeignException unknownStatus = feignException(-1, "Unknown", "bad request");
+        doThrow(unknownStatus).when(mediaService).upload(anyList(), isNull());
+
+        var unknownStatusResult = profileController.updateAvatar(file, authentication);
+
+        assertEquals(HttpStatus.BAD_REQUEST, unknownStatusResult.getStatusCode());
+        assertEquals("bad request", unknownStatusResult.getBody());
+    }
+
+    private FeignException feignException(int status, String reason, String body) {
+        Request request = Request.create(Request.HttpMethod.POST, "/media", Map.of(), null,
+                StandardCharsets.UTF_8, null);
+        Response response = Response.builder()
+                .status(status)
+                .reason(reason)
+                .request(request)
+                .body(body, StandardCharsets.UTF_8)
+                .build();
+        return FeignException.errorStatus("media-service", response);
     }
 }
