@@ -1,4 +1,4 @@
-import { Directive, HostListener, WritableSignal } from '@angular/core';
+import { Directive, HostListener, OnInit, WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from '../../../core/const/variables';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../../../core/shared/interfaces/Product';
 
 @Directive()
-export abstract class PaginatedProductsPage {
+export abstract class PaginatedProductsPage implements OnInit {
   abstract products: WritableSignal<ProductResponse[]>;
 
   pageMetadata?: PageMetadata;
