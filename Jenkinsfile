@@ -221,6 +221,7 @@ pipeline {
                                         chmod +x mvnw
                                         ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                                             -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.projectName=buy01-${service} \
                                             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
                                             -Dsonar.token=\$SONAR_AUTH_TOKEN
                                     """
@@ -229,6 +230,7 @@ pipeline {
                                         chmod +x gradlew
                                         ./gradlew --no-daemon sonar \
                                             -Dsonar.projectKey=buy01-${service} \
+                                            -Dsonar.projectName=buy01-${service} \
                                             -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
                                             -Dsonar.token=\$SONAR_AUTH_TOKEN
                                     """
@@ -253,9 +255,11 @@ pipeline {
                             sh """
                                 ${scannerHome}/bin/sonar-scanner \
                                     -Dsonar.projectKey=buy01-frontend \
+                                    -Dsonar.projectName=buy01-frontend \
                                     -Dsonar.sources=src \
                                     -Dsonar.tests=src \
-                                    -Dsonar.test.inclusions=**/*.spec.ts \
+                                    -Dsonar.test.inclusions="**/*.spec.ts,**/*.test.ts" \
+                                    -Dsonar.coverage.exclusions="**/*.spec.ts,**/*.test.ts" \
                                     -Dsonar.javascript.lcov.reportPaths=coverage/front-end/lcov.info \
                                     -Dsonar.token=\$SONAR_AUTH_TOKEN
                             """
