@@ -198,7 +198,7 @@ pipeline {
                     echo "Testing frontend..."
                     cd "$WORKSPACE/frontend"
                     npm ci
-                    npm run test -- --watch=false --code-coverage
+                    npm run test -- --watch=false --coverage
                     echo "All tests and coverage reports generated!"
                 '''
             }
