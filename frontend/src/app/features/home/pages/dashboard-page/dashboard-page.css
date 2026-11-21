@@ -39,298 +39,6 @@
   justify-content: center;
 }
 
-.product-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  width: 550px;
-  height: 550px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-}
-
-.product-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--orange);
-  box-shadow: 0 12px 28px rgb(17 24 39 / 0.12);
-}
-
-.product-media {
-  position: relative;
-  height: 70%;
-  background: #f3f4f6;
-}
-
-.p-media-slider,
-.slider-content {
-  width: 100%;
-  height: 100%;
-}
-
-.p-media-slider {
-  position: relative;
-}
-
-.slider-media,
-.no-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.no-image {
-  object-fit: contain;
-  padding: 2rem;
-  opacity: 0.6;
-}
-
-.price-badge {
-  z-index: 3;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #fff;
-  background: var(--orange);
-  border-radius: 999px;
-  box-shadow: 0 2px 8px rgb(255 102 0 / 0.4);
-}
-
-.product-actions {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 4;
-}
-
-.treedot {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  color: var(--dark);
-  background: rgb(255 255 255 / 0.92);
-  border: none;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-
-.treedot:hover {
-  color: #fff !important;
-  background: var(--orange) !important;
-}
-
-.treedot:active {
-  transform: scale(0.92);
-}
-
-.treedot:focus-visible,
-.menu-item:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-}
-
-.product-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 150px;
-  padding: 0.35rem;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgb(17 24 39 / 0.18);
-  transform-origin: top right;
-  animation: menu-pop 0.15s ease-out;
-}
-
-@keyframes menu-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(-4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--dark);
-  text-align: left;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.menu-item i {
-  width: 16px;
-  color: var(--gray);
-  text-align: center;
-  transition: color 0.15s ease;
-}
-
-.menu-item:hover {
-  color: var(--orange);
-  background: #fff3eb;
-}
-
-.menu-item:hover i {
-  color: var(--orange);
-}
-
-.menu-item.danger:hover {
-  color: #b91c1c;
-  background: #fee2e2;
-}
-
-.menu-item.danger:hover i {
-  color: #b91c1c;
-}
-
-.slide-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(0, 0, 0, 0.5);
-  color: #ff8a1f;
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 5;
-  font-size: 12px;
-  opacity: 0;
-  transition: opacity 0.2s, background 0.2s;
-}
-
-.p-media-slider:hover .slide-arrow {
-  opacity: 1;
-}
-
-.slide-arrow:hover {
-  background: rgba(0, 0, 0, 0.8);
-}
-
-.slide-arrow.prev {
-  left: 0.5rem;
-}
-
-.slide-arrow.next {
-  right: 0.5rem;
-}
-
-
-.slide-arrow:hover {
-  color: #fff;
-  background: var(--orange);
-}
-
-@media (hover: none) {
-  .slide-arrow {
-    opacity: 1;
-  }
-}
-
-.slider-indicators {
-  position: absolute;
-  bottom: 0.6rem;
-  left: 50%;
-  z-index: 2;
-  display: flex;
-  gap: 6px;
-  padding: 4px 8px;
-  background: rgb(0 0 0 / 0.35);
-  border-radius: 999px;
-  transform: translateX(-50%);
-}
-
-.dot {
-  width: 7px;
-  height: 7px;
-  background: rgb(255 255 255 / 0.55);
-  border-radius: 50%;
-  transition: all 0.2s ease;
-}
-
-.dot.active {
-  width: 18px;
-  background: var(--orange);
-  border-radius: 999px;
-}
-
-.product-info {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem 1.1rem 1.2rem;
-}
-
-.product-name {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--dark);
-}
-
-.product-description {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--gray);
-  -webkit-box-orient: vertical;
-}
-
-.product-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-}
-
-.stock {
-  display: inline-block;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #047857;
-  background: #d1fae5;
-  border-radius: 999px;
-}
-
-.stock.low {
-  color: #b45309;
-  background: #fef3c7;
-}
-
-.stock.out {
-  color: #b91c1c;
-  background: #fee2e2;
-}
-
 .loading-spinner {
   display: flex;
   flex-direction: column;
@@ -995,7 +703,6 @@ input[type='number'].form-control::-webkit-inner-spin-button {
   background: #c9372c;
 }
 
-:host-context(.dark) .product-card,
 :host-context(.dark) .confirm-dialog,
 :host-context(.dark) .modal-backdrop,
 :host-context(.dark) .modal-content {
@@ -1004,27 +711,20 @@ input[type='number'].form-control::-webkit-inner-spin-button {
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.28);
 }
 
-:host-context(.dark) .product-media,
 :host-context(.dark) .avatar-label {
   background: var(--surface-muted);
   border-color: var(--border-subtle);
 }
 
-:host-context(.dark) .product-footer,
 :host-context(.dark) .modal-actions {
   border-color: var(--border-subtle);
 }
 
-:host-context(.dark) .product-menu,
 :host-context(.dark) .form-control,
 :host-context(.dark) .modal-actions button:not([type='submit']) {
   background: var(--surface-muted);
   border-color: var(--border-subtle);
   color: var(--text-primary);
-}
-:host-context(.dark) .treedot{
-  color: black;
-  background-color: var(--border-subtle);
 }
 :host-context(.dark) .btn-cancel{
   color: black;

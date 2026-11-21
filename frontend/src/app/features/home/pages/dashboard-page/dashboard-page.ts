@@ -1,6 +1,5 @@
-import { Component, HostListener, Input, inject, signal } from '@angular/core';
-import { API_URL } from '../../../../core/const/variables';
-import { PageMetadata, ProductResponse } from '../../../../core/shared/interfaces/Product';
+import { Component, Input, inject, signal } from '@angular/core';
+import { ProductResponse } from '../../../../core/shared/interfaces/Product';
 import { ProductService } from '../../../../core/services/product-service/product.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,25 +7,22 @@ import { CommonModule } from '@angular/common';
 import { forkJoin, map, of } from 'rxjs';
 import { ValidImage } from '../../../../core/utils/utils';
 import { Filevalidator } from '../../../../core/utils/getRealMimeType';
+import { PaginatedProductsPage } from '../paginated-products-page';
+import { ProductCardComponent } from '../../components/product-card/product-card';
 
 @Component({
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, ProductCardComponent],
   selector: 'app-dashboard-page',
   styleUrl: './dashboard-page.css',
   templateUrl: './dashboard-page.html',
 })
-export class DashboardPage {
+export class DashboardPage extends PaginatedProductsPage {
   @Input() showTitle = true;
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
   private getRealMimeType = inject(Filevalidator);
   productService = inject(ProductService);
   products = this.productService.products;
-  pageMetadata?: PageMetadata;
-  currentPage: number = 0;
-  pageSize: number = 20;
-  isLoading: boolean = false;
-  hasMoreData: boolean = true;
   deletingProduct = signal<ProductResponse | null>(null);
   editingProduct = signal<ProductResponse | null>(null);
   editableMediaUrls = signal<string[]>([]);
@@ -36,6 +32,7 @@ export class DashboardPage {
   isUpdating = false;
   isDeleting: boolean = false;
   constructor() {
+    super();
     this.editProductForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
       description: ['', [Validators.maxLength(2000)]],
@@ -44,66 +41,12 @@ export class DashboardPage {
       media: [[] as string[]],
     });
   }
-  ngOnInit(): void {
-    this.productService.products.set([]);
-    this.fetchProducts();
+  protected requestProducts(page: number, size: number) {
+    return this.productService.getMyProducts(page, size);
   }
 
-  fetchProducts(): void {
-    if (this.isLoading || !this.hasMoreData) return;
-
-    this.isLoading = true;
-    this.productService.getMyProducts(this.currentPage, this.pageSize).subscribe({
-      next: (response) => {
-        this.productService.products.set([...this.productService.products(), ...response.content]);
-        this.pageMetadata = response.page;
-        this.hasMoreData = this.currentPage < response.page.totalPages - 1;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.toastService.show(err.error?.message || 'Failed to fetch products', 'error', 3500);
-        this.isLoading = false;
-      },
-    });
-  }
-  @HostListener('window:scroll', [])
-  onWindowScroll(): void {
-    const pos =
-      (document.documentElement.scrollTop || document.body.scrollTop) + window.innerHeight;
-    const max = document.documentElement.scrollHeight;
-
-    if (pos >= max - 100) {
-      if (this.hasMoreData && !this.isLoading) {
-        this.currentPage++;
-        this.fetchProducts();
-      }
-    }
-  }
-
-  nextMedia(product: ProductResponse): void {
-    if (product.currentMediaIndex === undefined) product.currentMediaIndex = 0;
-    if (product.currentMediaIndex < product.imageUrls.length - 1) {
-      product.currentMediaIndex++;
-    } else {
-      product.currentMediaIndex = 0;
-    }
-  }
-
-  prevMedia(product: ProductResponse): void {
-    if (product.currentMediaIndex === undefined) product.currentMediaIndex = 0;
-    if (product.currentMediaIndex > 0) {
-      product.currentMediaIndex--;
-    } else {
-      product.currentMediaIndex = product.imageUrls.length - 1;
-    }
-  }
-
-  getMediaUrl(imageUrl: string): string {
-    return API_URL + imageUrl;
-  }
-
-  openProductMenu(product: ProductResponse): void {
-    product.isMenuOpen = !product.isMenuOpen;
+  protected showFetchError(message: string): void {
+    this.toastService.show(message, 'error', 3500);
   }
 
   editProduct(product: ProductResponse): void {

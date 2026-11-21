@@ -61,34 +61,13 @@ describe('DashboardPage', () => {
     expect(toast.show).toHaveBeenCalledWith('down', 'error', 3500);
   });
 
-  it('cycles and edits product media', () => {
+  it('opens the product editor with existing media', () => {
     const product: any = { id: 'p-1', name: 'A', imageUrls: ['a.jpg', 'b.jpg'], currentMediaIndex: 0 };
 
-    component.nextMedia(product);
-    expect(product.currentMediaIndex).toBe(1);
-    component.prevMedia(product);
-    expect(product.currentMediaIndex).toBe(0);
-    component.openProductMenu(product);
-    expect(product.isMenuOpen).toBe(true);
     component.editProduct(product);
     expect(component.editingProduct()).toBe(product);
-
-    product.currentMediaIndex = 1;
-    component.nextMedia(product);
-    expect(product.currentMediaIndex).toBe(0);
-    component.prevMedia(product);
-    expect(product.currentMediaIndex).toBe(1);
+    expect(product.isMenuOpen).toBe(false);
     expect(component.getMediaUrl('/media/images/a')).toBe('/api/media/images/a');
-  });
-
-  it('initializes an absent media index in both directions', () => {
-    const product: any = { imageUrls: ['a.jpg', 'b.jpg'] };
-
-    component.nextMedia(product);
-    expect(product.currentMediaIndex).toBe(1);
-    product.currentMediaIndex = undefined;
-    component.prevMedia(product);
-    expect(product.currentMediaIndex).toBe(1);
   });
 
   it('adds valid new media and removes its preview', async () => {

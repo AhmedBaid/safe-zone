@@ -81,4 +81,37 @@ describe('Register', () => {
 
     expect(component.backendError()).toBe('Email already exists');
   });
+
+  it('maps backend field errors onto matching form controls', () => {
+    authService.registerRequest.mockReturnValue(throwError(() => ({
+      status: 400,
+      error: { name: 'Name is already used', email: 'Email is invalid', unknown: 'ignored' },
+    })));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+
+    expect(component.registerForm.get('name')?.errors).toEqual({
+      serverError: 'Name is already used',
+    });
+    expect(component.registerForm.get('email')?.errors).toEqual({
+      serverError: 'Email is invalid',
+    });
+    expect(component.registerForm.get('name')?.touched).toBe(true);
+  });
+
+  it('shows a generic message for unexpected registration failures', () => {
+    authService.registerRequest.mockReturnValue(throwError(() => ({ status: 500 })));
+    component.backendError.set('old error');
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+
+    expect(component.backendError()).toBeNull();
+    expect(toast.show).toHaveBeenCalledWith('Something went wrong', 'success', 3500);
+  });
 });

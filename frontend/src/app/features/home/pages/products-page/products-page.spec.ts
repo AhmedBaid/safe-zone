@@ -41,6 +41,20 @@ describe('ProductsPage', () => {
     expect(productService.getProducts).toHaveBeenCalledWith(0, 20);
   });
 
+  it('initializes the list and avoids duplicate or exhausted loads', () => {
+    productService.allProducts.set([{ id: 'old' }]);
+    component.ngOnInit();
+    expect(productService.allProducts()).toEqual([]);
+
+    productService.getProducts.mockClear();
+    component.isLoading = true;
+    component.fetchProducts();
+    component.isLoading = false;
+    component.hasMoreData = false;
+    component.fetchProducts();
+    expect(productService.getProducts).not.toHaveBeenCalled();
+  });
+
   it('handles fetch errors', () => {
     productService.getProducts.mockReturnValue(throwError(() => ({ error: { message: 'down' } })));
     component.isLoading = false;
@@ -51,12 +65,19 @@ describe('ProductsPage', () => {
     expect(toast.show).toHaveBeenCalledWith('down', 'error', 3500);
   });
 
-  it('cycles media indexes', () => {
-    const product: any = { imageUrls: ['a.jpg', 'b.jpg'], currentMediaIndex: 0 };
+  it('builds media URLs', () => {
+    expect(component.getMediaUrl('/media/images/m-1')).toBe('/api/media/images/m-1');
+  });
 
-    component.nextMedia(product);
-    expect(product.currentMediaIndex).toBe(1);
-    component.prevMedia(product);
-    expect(product.currentMediaIndex).toBe(0);
+  it('loads the next page when scrolling near the end', () => {
+    const fetch = vi.spyOn(component, 'fetchProducts').mockImplementation(() => undefined);
+    component.currentPage = 0;
+    component.hasMoreData = true;
+    component.isLoading = false;
+
+    component.onWindowScroll();
+
+    expect(component.currentPage).toBe(1);
+    expect(fetch).toHaveBeenCalled();
   });
 });
