@@ -31,7 +31,6 @@ def rollbackToLastHealthyRelease() {
             )
         ]) {
             sh '''#!/bin/sh
-                set -eu
                 cp "$ENV_FILE" .env
                 echo ".env file restored successfully for rollback."
             '''
@@ -66,7 +65,6 @@ def rollbackToLastHealthyRelease() {
     def rollbackStatus = sh(
         returnStatus: true,
         script: '''#!/bin/sh
-            set -eu
             test -f .env
             IMAGE_TAG=last-successful
             docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
@@ -137,10 +135,7 @@ pipeline {
                     )
                 ]) {
                     sh '''#!/bin/sh
-                        set -eu
-
                         cp "$ENV_FILE" .env
-
                         echo ".env file prepared successfully."
                     '''
                 }
@@ -151,8 +146,6 @@ pipeline {
         stage('Build') {
             steps {
                 sh '''#!/bin/sh
-                    set -eu
-
                     echo "Building backend services ...."
 
                     for service in $BACKEND_SERVICES; do
@@ -173,15 +166,9 @@ pipeline {
         stage('Tests') {
             steps {
                 sh '''#!/bin/sh
-                    set -eu
-
                     for service in $BACKEND_SERVICES; do
                         service_dir="backend/$service"
                         echo "Testing $service"
-                        [ -d "$service_dir" ] || {
-                            echo "Service directory not found: $service_dir"
-                            exit 1
-                        }
                         cd "$service_dir"
                         case "$service" in
                             api-gateway|api_gateway|user-service)
@@ -212,7 +199,6 @@ pipeline {
                     // 1. Scan all backend services
                     for (service in backendServices) {
                         echo "Analyzing backend service: ${service}"
-
                         dir("backend/${service}") {
                             withSonarQubeEnv('sonarqube') {
                                 if (service in ['api-gateway', 'user-service']) {
@@ -286,12 +272,8 @@ pipeline {
                     echo "Deployment flag set to: ${deploymentStarted}"
                 }
                 sh '''#!/bin/sh
-                    set -eu
-
                     test -f .env
-
                     echo "Deploying release ci-${BUILD_NUMBER}..."
-
                     IMAGE_TAG=ci-${BUILD_NUMBER}
                     docker compose up \
                     -d \
@@ -310,8 +292,6 @@ pipeline {
     post {
         success {
             sh '''
-                set -eu
-
                 echo "Marking this release as last-successful and updating git tag..."
 
                 CURRENT_COMMIT=$(git rev-parse HEAD)

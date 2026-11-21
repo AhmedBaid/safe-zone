@@ -6,6 +6,7 @@
         <div class="flex items-center justify-center gap-3 mb-6 relative">
           <div class="relative group flex-shrink-0">
             <img
+              title="Profile Image"
               [src]="getAvatarUrl()"
               [alt]="userService.currentUser()?.name || 'User avatar'"
               class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-4 ring-gray-100 shadow-inner bg-gray-50" />
