@@ -182,7 +182,7 @@ pipeline {
                             echo "Service directory not found: $service_dir"
                             exit 1
                         }
-                        cd "$WORKSPACE/$service_dir"
+                        cd "$service_dir"
                         case "$service" in
                             api-gateway|api_gateway|user-service)
                                 chmod +x mvnw
@@ -193,6 +193,7 @@ pipeline {
                                 ./gradlew --no-daemon clean test jacocoTestReport
                                 ;;
                         esac
+                        cd "$WORKSPACE"
                     done
                     echo "Testing frontend..."
                     cd "$WORKSPACE/frontend"
