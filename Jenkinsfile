@@ -286,7 +286,6 @@ pipeline {
         success {
             sh '''
                 echo "Marking this release as last-successful and updating git tag..."
-
                 CURRENT_COMMIT=$(git rev-parse HEAD)
                 echo "Current successful commit: $CURRENT_COMMIT"
 
