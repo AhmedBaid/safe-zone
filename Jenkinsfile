@@ -171,7 +171,7 @@ pipeline {
                         echo "Testing $service"
                         cd "$service_dir"
                         case "$service" in
-                            api-gateway|api_gateway|user-service)
+                            api-gateway|user-service)
                                 chmod +x mvnw
                                 ./mvnw -B clean verify
                                 ;;
