@@ -267,7 +267,7 @@ pipeline {
                 sh '''
                     test -f .env
                     echo "Deploying release ci-${BUILD_NUMBER}..."
-                    IMAGE_TAG=ci-${BUILD_NUMBER}
+                    IMAGE_TAG=ci-${BUILD_NUMBER} \
                     docker compose up \
                     -d \
                     --no-build \
