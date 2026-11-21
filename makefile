@@ -48,4 +48,4 @@ test-frontend:
 	cd frontend && npm ci && npm run test -- --watch=false
 
 sonarqube:
-	cd sonarqube && docker compose up -d --build
+	cd sonarqube && docker compose up -d

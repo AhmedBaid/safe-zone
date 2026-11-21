@@ -36,7 +36,7 @@ Users register as **clients** (browse products) or **sellers** (manage their own
 | `media-service`     | Image upload and download (2 MB limit, content checks)         | MongoDB (`media-mongo`) + object storage (`media-storage`) |
 
 **Tech stack:** Java 21, Spring Boot 4, Spring Security, Spring Cloud (Gateway, Eureka), MongoDB 7,
-S3-compatible object storage (`pgsty/minio`), Docker Compose, Angular, Caddy (HTTPS).
+S3-compatible object storage (`pgsty/minio`), Docker Compose, Angular, Caddy (HTTPS), Jenkins, and SonarQube.
 
 ## Security model
 
@@ -135,10 +135,43 @@ The `Jenkinsfile` defines the automated pipeline:
 
 1. **Checkout and secrets:** checks out the source and retrieves the deployment `.env` from Jenkins Credentials.
 2. **Build:** builds Docker images for the five backend services and the Angular frontend.
-3. **Test:** runs the Java service test suites and Angular tests. A failure prevents deployment.
-4. **Deploy and health check:** runs Docker Compose and waits for container health checks.
+3. **Test:** runs the Java service test suites and Angular tests and generates JaCoCo/LCOV coverage reports.
+4. **SonarQube:** analyzes every backend service and the frontend, then stops the pipeline if a Quality Gate fails.
+5. **Deploy and health check:** runs Docker Compose and waits for container health checks.
 
 After a successful deployment, the pipeline tags the images `last-successful`. If a failure happens after deployment starts, it attempts to restore those images. The first deployment has no previous release to restore. The pipeline sends success/failure email notifications; configure the Mailer plugin and SMTP in Jenkins for delivery.
+
+### SonarQube code quality
+
+SonarQube Community Edition is included in `sonarqube/compose.yml`. It stores its data, extensions, and logs in persistent Docker volumes and shares the `jenkins-sonarqube` network with Jenkins.
+
+The project adds SonarQube analysis for:
+
+- all five backend services, using the Maven or Gradle scanner and JaCoCo XML coverage reports;
+- the Angular frontend, using `SonarScanner` and its LCOV coverage report;
+- Quality Gates in Jenkins. Analysis runs before deployment and `waitForQualityGate` aborts the pipeline when a gate fails.
+
+The analyses appear as separate SonarQube projects named `buy01-discovery-service`, `buy01-user-service`, `buy01-product-service`, `buy01-media-service`, `buy01-api-gateway`, and `buy01-frontend`.
+
+For the first local setup, create the shared network and start both services from the repository root:
+
+```bash
+docker network create jenkins-sonarqube
+make sonarqube
+make up
+```
+
+Open SonarQube at <http://localhost:9000> (the initial local credentials are `admin` / `admin` if prompted), change the password, and create an analysis token under **My Account → Security**. Do not commit this token.
+
+Configure Jenkins as follows:
+
+1. Install the **SonarQube Scanner** plugin.
+2. Add the token as a Jenkins **Secret text** credential.
+3. Under **Manage Jenkins → System → SonarQube servers**, add a server named exactly `sonarqube`, use `http://sonarqube:9000` as its URL, and select the token credential.
+4. Under **Manage Jenkins → Tools → SonarQube Scanner installations**, add an installation named exactly `SonarScanner` and enable automatic installation.
+5. In SonarQube, add a webhook under **Administration → Configuration → Webhooks** with the URL `http://jenkins:8080/sonarqube-webhook/`. The trailing slash is required. This lets Jenkins receive the Quality Gate result.
+
+Run the Jenkins pipeline after configuration. Reports and Quality Gate results are available at <http://localhost:9000>. To stop SonarQube without deleting its persisted data, run `docker compose -f sonarqube/compose.yml down`.
 
 ### Start and configure Jenkins
 
@@ -156,7 +189,7 @@ Open <http://localhost:7070>. Retrieve the initial administrator password with:
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Complete the setup wizard and install the suggested plugins plus **Pipeline**, **Git**, **GitHub**, and **Mailer**.
+Complete the setup wizard and install the suggested plugins plus **Pipeline**, **Git**, **GitHub**, **Mailer**, and **SonarQube Scanner**.
 
 Add the deployment environment file in **Manage Jenkins → Credentials** as a **Secret file** credential with ID `buy01-env-file`. The credential should contain the production `.env` values required by `compose.yml`. The pipeline copies this file into its workspace for deployment and removes the workspace copy afterward; keep the credential out of source control.
 
@@ -208,6 +241,8 @@ buy-01/
   product-service/     product catalog
   media-service/       image upload and storage
   caddy/               Caddyfile & reverse proxy configuration
+  jenkins/             Jenkins container configuration
+  sonarqube/           SonarQube Community container configuration
   compose.yml          full stack with Caddy HTTPS proxy
   compose.dev.yml      extra dev ports
   .env.example         configuration template
