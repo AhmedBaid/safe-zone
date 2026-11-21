@@ -425,7 +425,6 @@ input[type='number'].form-control::-webkit-inner-spin-button {
 }
 
 .media-edit-item {
-  background: red;
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;

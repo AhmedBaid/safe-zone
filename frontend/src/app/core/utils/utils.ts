@@ -5,7 +5,7 @@ export function ValidImage(type: string) {
 
 
 export function VerifySize( size: number) {
-  const convertedSize = parseFloat((size / 1000000).toFixed(3))
+  const convertedSize = Number.parseFloat((size / 1000000).toFixed(3))
 
   return convertedSize < 2;
 }

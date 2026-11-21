@@ -13,9 +13,12 @@
   <form class="space-y-4" [formGroup]="registerForm" (ngSubmit)="onSubmit()">
     <!-- Full Name -->
     <div>
-      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1"> Full Name </label>
+      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1" for="name">
+        Full Name
+      </label>
 
       <input
+        id="name"
         type="text"
         formControlName="name"
         placeholder="John Doe"
@@ -44,11 +47,12 @@
 
     <!-- Email -->
     <div>
-      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">
+      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1" for="email">
         Enter your email
       </label>
 
       <input
+        id="email"
         type="email"
         formControlName="email"
         placeholder="johndoe&#64;mail.domain"
@@ -77,13 +81,14 @@
 
     <!-- Role -->
     <div>
-      <label class="block text-xs font-semibold text-gray-600 uppercase mb-2">
+      <label class="block text-xs font-semibold text-gray-600 uppercase mb-2" for="role">
         Select your role
       </label>
 
       <div class="grid grid-cols-2 gap-3">
         <!-- SELLER -->
         <button
+          id="role"
           type="button"
           (click)="selectRole('SELLER')"
           class="cursor-pointer rounded-lg border-2 px-4 py-3 text-center font-semibold text-sm transition-all duration-200"
@@ -118,7 +123,7 @@
 
     <!-- Password -->
     <div>
-      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">
+      <label class="block text-xs font-semibold text-gray-600 uppercase mb-1" for="password">
         Create Password
       </label>
 
@@ -126,6 +131,7 @@
         <input
           [type]="showPassword() ? 'text' : 'password'"
           formControlName="password"
+          id="password"
           placeholder="••••••••••••"
           class="w-full px-4 py-3 pr-12 bg-gray-50 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition"
           [class.border-red-500]="
