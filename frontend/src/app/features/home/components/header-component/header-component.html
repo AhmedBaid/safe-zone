@@ -53,6 +53,7 @@
         <!-- Profil Header -->
         <div class="flex items-center space-x-4 p-4 bg-gray-50 rounded-2xl border border-gray-100">
           <img
+            title="Profile Image"
             [src]="getAvatarUrl()"
             [alt]="user()?.name"
             class="w-12 h-12 rounded-full object-cover border-2 border-brand-orange shadow-sm"
@@ -206,7 +207,7 @@
         </div>
 
         <div class="field full media-field">
-          <label>Product Media</label>
+          <label for="avatar">Product Media</label>
           <label class="avatar-label" for="avatar">
             <input multiple title="avatar" accept="image/*" type="file" id="avatar" (change)="onFileSelected($event)">
             <div class="avatar-circle">
