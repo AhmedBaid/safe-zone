@@ -20,8 +20,7 @@ export class Register {
   private authService = inject(AuthService);
   private userService = inject(UserService);
   private router = inject(Router);
-  private toastService = inject(ToastService)
-
+  private toastService = inject(ToastService);
 
   showPassword = signal(false);
   selectedRole = signal<Role>('SELLER');
@@ -36,7 +35,7 @@ export class Register {
   });
 
   togglePassword(): void {
-    this.showPassword.update(value => !value);
+    this.showPassword.update((value) => !value);
   }
 
   selectRole(role: Role): void {
@@ -56,17 +55,14 @@ export class Register {
       next: (res) => {
         this.userService.SetCurrentUser(res);
         this.userService.setlocalStorage(TOKEN_KEY, res.token);
-        this.router.navigate(['/']);
-        this.toastService.show("Registration successful!", "success", 3500)
-
+        void this.router.navigate(['/']);
+        this.toastService.show('Registration successful!', 'success', 3500);
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 409 && err.error?.detail) {
           this.backendError.set(err.error.detail);
-        }
-
-        else if (err.status === 400 && err.error) {
-          Object.keys(err.error).forEach(field => {
+        } else if (err.status === 400 && err.error) {
+          Object.keys(err.error).forEach((field) => {
             const control = this.registerForm.get(field);
             if (control) {
               control.setErrors({ serverError: err.error[field] });
@@ -74,10 +70,9 @@ export class Register {
             }
           });
         } else {
-          this.toastService.show("Something went wrong", "success", 3500)
-
+          this.toastService.show('Something went wrong', 'success', 3500);
         }
-      }
+      },
     });
   }
 }
