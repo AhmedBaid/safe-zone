@@ -217,6 +217,7 @@ pipeline {
                                 }
                             }
                         }
+                        // 2. Check Quality Gates for each backend service
                         echo "Waiting for Quality Gate: ${service}"
                         timeout(
                             time: 5,
@@ -226,7 +227,7 @@ pipeline {
                         }
                     }
 
-                    // 2. Scan frontend service using resolved tool path
+                    // 3. Scan frontend service using resolved tool path
                     echo 'Analyzing frontend service'
                     dir('frontend') {
                         withSonarQubeEnv('sonarqube') {
@@ -245,7 +246,7 @@ pipeline {
                         }
                     }
 
-                    // 3. Evaluate Quality Gates
+                    // 4. Check Quality Gates for frontend service
                     echo 'Waiting for Quality Gate: frontend'
                     timeout(
                             time: 5,
