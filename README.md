@@ -254,3 +254,6 @@ buy-01/
 - A product can have any number of images in total (the limit is 5 per upload request).
 - Rate limiting and Kafka events are not implemented (both optional in the subject).
 - HTTPS is fully configured and handled via Caddy (automatic Let's Encrypt certificates).
+
+## Sonarqube Functionality
+![SonarQube Functionality](./docs/images/sonarqube-functionality.png)
