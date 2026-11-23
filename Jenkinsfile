@@ -189,8 +189,8 @@ pipeline {
         stage('SonarQube') {
             steps {
                 script {
-                    def backendServices = env.BACKEND_SERVICES.tokenize()
                     // 1. Scan all backend services
+                    def backendServices = env.BACKEND_SERVICES.tokenize()
                     for (service in backendServices) {
                         echo "Analyzing backend service: ${service}"
                         dir("backend/${service}") {
